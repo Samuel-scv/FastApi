@@ -2,6 +2,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from .endereco import Endereco, EnderecoEntrada
+
 
 class UsuarioCriar(BaseModel):
   model_config = ConfigDict(str_strip_whitespace=True)
@@ -9,6 +11,7 @@ class UsuarioCriar(BaseModel):
   nome: str = Field(min_length=1)
   email: EmailStr
   senha: str = Field(min_length=8, max_length=72)
+  endereco: Optional[EnderecoEntrada] = None  # opcional
 
   @field_validator("senha")
   @classmethod
@@ -32,6 +35,7 @@ class Usuario(BaseModel):
   ativo: bool
   admin: bool
   vendedor: bool
+  endereco: Optional[Endereco] = None
 
 
 class Token(BaseModel):

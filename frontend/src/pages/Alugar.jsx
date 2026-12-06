@@ -1,11 +1,18 @@
 import { useState } from 'react'
 import { Caixa, Arco } from '../components/Caixa'
+import CampoEndereco from '../components/CampoEndereco'
 import { acharOuCriar, api } from '../lib/api'
+import { enderecoUtil, enderecoVazio, erroEndereco, montarEndereco, textoEndereco } from '../lib/endereco'
 import { dataBR, dinheiro, hojeISO } from '../lib/formatar'
 
-export default function Alugar({ dados, recarregar, fitaInicial, equipe }) {
-  const [f, setF] = useState({ nome: '', fone: '', cidade: '', fita: fitaInicial || '', dias: 2 })
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+export default function Alugar({ dados, recarregar, fitaInicial, equipe, usuario }) {
+  const [f, setF] = useState({ nome: usuario?.nome || '', fone: '', fita: fitaInicial || '', dias: 2 })
+  const set = (k) => (e) => { const v = e.target.value; setF((p) => ({ ...p, [k]: v })) }
+  /* quem ja tem endereco na conta entrega nele; "usar outro" abre os campos */
+  const [outro, setOutro] = useState(false)
+  const [end, setEnd] = useState(enderecoVazio)
+  const mudarEnd = (patch) => setEnd((p) => ({ ...p, ...patch }))
+  const enderecoConta = !outro && enderecoUtil(usuario?.endereco) ? usuario.endereco : null
   const nomeC = (id) => dados.clientes.find((c) => c.id === id)?.nome ?? `#${id}`
   const titulo = (id) => dados.produtos.find((p) => p.id === id)?.titulo ?? `#${id}`
 
@@ -13,11 +20,13 @@ export default function Alugar({ dados, recarregar, fitaInicial, equipe }) {
     if (!f.nome.trim()) return alert('PREENCHA O SEU NOME!!!')
     if (!f.fone.trim()) return alert('Precisamos do telefone para avisar do vencimento.')
     if (!f.fita) return alert('Escolha uma fita!')
+    if (!enderecoConta && erroEndereco(end)) return alert(`${erroEndereco(end)}\nPrecisamos do endereco para a entrega.`)
+    const endereco = enderecoConta ? montarEndereco(enderecoConta) : montarEndereco(end)
     try {
-      const c = await acharOuCriar(f.nome.trim(), f.fone.trim(), f.cidade.trim())
+      const c = await acharOuCriar(f.nome.trim(), f.fone.trim(), endereco)
       const a = await api('POST', '/alugueis', { cliente_id: c.id, produto_id: Number(f.fita), dias: Number(f.dias) })
       await recarregar()
-      alert(`FICHA REGISTRADA COM SUCESSO!!!\n\nFita: ${titulo(a.produto_id)}\nValor: ${dinheiro(a.valor)}\nDevolver ate: ${dataBR(a.data_prevista)}\n\nPasse na loja para retirar. E nao esqueca de rebobinar!`)
+      alert(`FICHA REGISTRADA COM SUCESSO!!!\n\nFita: ${titulo(a.produto_id)}\nValor: ${dinheiro(a.valor)}\nDevolver ate: ${dataBR(a.data_prevista)}\n\nVamos entregar no endereco informado. E nao esqueca de rebobinar!`)
     } catch (e) { alert(`NAO FOI POSSIVEL ALUGAR:\n${e.message}`) }
   }
 
@@ -35,12 +44,18 @@ export default function Alugar({ dados, recarregar, fitaInicial, equipe }) {
   return (
     <>
       <Caixa titulo="Ficha de locacao">
-        <p>Preencha seus dados abaixo. Sua fita fica reservada no balcao por 24 horas.</p>
+        <p>{enderecoConta ? 'Confira seus dados abaixo.' : 'Preencha seus dados abaixo. Digite o CEP e o endereco aparece sozinho.'}</p>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
             <label className="rotulo">SEU NOME COMPLETO</label><input className="campo" value={f.nome} onChange={set('nome')} />
             <label className="rotulo">TELEFONE</label><input className="campo" value={f.fone} onChange={set('fone')} placeholder="(018) 000-0000" />
-            <label className="rotulo">CIDADE</label><input className="campo" value={f.cidade} onChange={set('cidade')} placeholder="Aracatuba-SP" />
+            {enderecoConta ? (
+              <>
+                <label className="rotulo">ENTREGAR EM</label>
+                <p className="text-sm">{textoEndereco(enderecoConta)}</p>
+                <p><button className="bt" onClick={() => setOutro(true)}>USAR OUTRO ENDERECO</button></p>
+              </>
+            ) : <CampoEndereco valor={end} mudar={mudarEnd} />}
           </div>
           <div>
             <label className="rotulo">ESCOLHA A FITA</label>

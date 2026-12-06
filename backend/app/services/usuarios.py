@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..core.config import settings
 from ..core.seguranca import hash_senha, verificar_senha
+from ..schemas.endereco import aplicar
 
 # Usado quando o e-mail não existe, para o tempo de resposta não revelar se a conta existe.
 _HASH_FALSO = hash_senha("senha-falsa-para-igualar-o-tempo")
@@ -17,6 +18,7 @@ def criar(db: Session, dados: schemas.UsuarioCriar, admin: bool = False) -> mode
   if obter_por_email(db, dados.email):
     raise HTTPException(409, "Já existe um usuário com esse e-mail.")
   usuario = models.Usuario(nome=dados.nome, email=dados.email.lower(), senha_hash=hash_senha(dados.senha), admin=admin)
+  aplicar(usuario, dados.endereco)
   db.add(usuario)
   db.commit()
   db.refresh(usuario)

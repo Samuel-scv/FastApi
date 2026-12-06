@@ -54,3 +54,38 @@ def atualizar_esquema_sqlite() -> None:
         if "usuario_id" not in colunas:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE clientes ADD COLUMN usuario_id INTEGER"))
+    _endereco_em_colunas(inspetor)
+
+
+_COLUNAS_ENDERECO = ("cep", "rua", "numero", "complemento", "bairro", "cidade")
+
+
+def _endereco_em_colunas(inspetor) -> None:
+    """Cria as colunas de endereço e aproveita o que já estava na coluna antiga `endereco`
+    (JSON ou texto solto). Texto solto, como "Araçatuba/SP", vai para `cidade`. A coluna antiga
+    fica no banco, sem uso. Só mexe em linhas que ainda não têm endereço nas colunas novas."""
+    import json
+
+    for tabela in ("usuarios", "clientes"):
+        if tabela not in inspetor.get_table_names():
+            continue
+        colunas = {c["name"] for c in inspetor.get_columns(tabela)}
+        for nome in _COLUNAS_ENDERECO:
+            if nome not in colunas:
+                with engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {tabela} ADD COLUMN {nome} VARCHAR NOT NULL DEFAULT ''"))
+        if "endereco" not in colunas:
+            continue
+        vazias = " AND ".join(f"{n} = ''" for n in _COLUNAS_ENDERECO)
+        with engine.begin() as conn:
+            linhas = conn.execute(text(f"SELECT id, endereco FROM {tabela} WHERE {vazias} AND endereco IS NOT NULL AND endereco <> ''")).fetchall()
+            for id_, antigo in linhas:
+                try:
+                    dados = json.loads(antigo)
+                except ValueError:
+                    dados = None
+                if not isinstance(dados, dict):
+                    dados = {"cidade": antigo}
+                valores = {n: str(dados.get(n, "")) for n in _COLUNAS_ENDERECO}
+                sets = ", ".join(f"{n} = :{n}" for n in _COLUNAS_ENDERECO)
+                conn.execute(text(f"UPDATE {tabela} SET {sets} WHERE id = :id"), {**valores, "id": id_})

@@ -51,12 +51,12 @@ def popular_se_vazio(db: Session) -> None:
     mensalidade = hoje + timedelta(days=settings.DIAS_PLANO)
     clientes = [
         models.Cliente(nome="Marina Prado", email="marina@email.com", telefone="(18) 99712-4408",
-                       documento="321.554.880-11", endereco="Araçatuba/SP",
+                       documento="321.554.880-11", cidade="Araçatuba-SP",
                        plano_id=planos[1].id, plano_vencimento=mensalidade),
         models.Cliente(nome="Otávio Bandeira", email="otavio@email.com", telefone="(18) 99120-7733",
-                       documento="118.902.446-30", endereco="Araçatuba/SP", plano_id=None),
+                       documento="118.902.446-30", cidade="Araçatuba-SP", plano_id=None),
         models.Cliente(nome="Cléo Nakamura", email="cleo@email.com", telefone="(18) 98844-1290",
-                       documento="455.019.223-07", endereco="Birigui/SP",
+                       documento="455.019.223-07", cidade="Birigui-SP",
                        plano_id=planos[0].id, plano_vencimento=mensalidade),
     ]
     db.add_all(clientes)

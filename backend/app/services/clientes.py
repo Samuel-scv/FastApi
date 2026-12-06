@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from .. import models, regras, schemas
 from ..core.config import settings
 from ..core.paginacao import montar, paginar
+from ..schemas.endereco import aplicar
 from . import alugueis as alugueis_service
 
 
@@ -47,7 +48,8 @@ def _nova_mensalidade() -> date:
 
 def criar(db: Session, dados: schemas.ClienteCriar) -> schemas.Cliente:
     _validar_plano(db, dados.plano_id)
-    cliente = models.Cliente(**dados.model_dump())
+    cliente = models.Cliente(**dados.model_dump(exclude={"endereco"}))
+    aplicar(cliente, dados.endereco)
     if cliente.plano_id:
         cliente.plano_vencimento = _nova_mensalidade()  # assinou hoje: primeira mensalidade
     db.add(cliente)
@@ -59,6 +61,9 @@ def criar(db: Session, dados: schemas.ClienteCriar) -> schemas.Cliente:
 def atualizar(db: Session, cliente_id: int, dados: schemas.ClienteAtualizar) -> schemas.Cliente:
     cliente = obter(db, cliente_id)
     valores = dados.model_dump(exclude_unset=True)
+    if "endereco" in valores:
+        valores.pop("endereco")
+        aplicar(cliente, dados.endereco)  # endereco: null limpa as colunas
     if "plano_id" in valores:
         _validar_plano(db, valores["plano_id"])
         if valores["plano_id"] != cliente.plano_id:  # trocou, assinou ou cancelou o plano

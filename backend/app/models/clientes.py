@@ -2,9 +2,10 @@ from sqlalchemy import Column, Date, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
 from ..core.database import Base
+from .endereco import EnderecoMixin
 
 
-class Cliente(Base):
+class Cliente(Base, EnderecoMixin):
     __tablename__ = "clientes"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -12,7 +13,6 @@ class Cliente(Base):
     email = Column(String, default="")
     telefone = Column(String, default="")
     documento = Column(String, default="")
-    endereco = Column(String, default="")
     plano_id = Column(Integer, ForeignKey("planos.id"), nullable=True)
     # Último dia em que a mensalidade vale. Depois dele o plano fica "vencido"
     # e os benefícios (dias extras, carência de multa) deixam de valer.

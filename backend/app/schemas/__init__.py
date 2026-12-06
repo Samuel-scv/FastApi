@@ -8,6 +8,8 @@ from .clientes import (
     RenovacaoPlano,
     VincularUsuario,
 )
+from .configuracoes import Faixa, FaixaAtualizar
+from .endereco import Endereco, EnderecoEntrada
 from .favoritos import Favorito
 from .estoque import AjusteEstoque, EntradaEstoque, ItemEstoque, MovimentoEstoque, PerdaEstoque, ResumoEstoque
 from .perguntas import Pergunta, PerguntaCriar, RespostaCriar

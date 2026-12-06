@@ -1,9 +1,10 @@
 from sqlalchemy import Boolean, Column, Integer, String
 
 from ..core.database import Base
+from .endereco import EnderecoMixin
 
 
-class Usuario(Base):
+class Usuario(Base, EnderecoMixin):
   __tablename__ = "usuarios"
 
   id = Column(Integer, primary_key=True, index=True)

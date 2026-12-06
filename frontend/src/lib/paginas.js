@@ -10,6 +10,7 @@ export const PAGS = [
   ['estoque', 'ESTOQUE', 'equipe'],
   ['perguntas-vendedor', 'CAIXA DE PERGUNTAS', 'equipe'],
   ['usuarios', 'USUARIOS', 'admin'],
+  ['faixa', 'FAIXA', 'admin'],
   ['entrar', 'ENTRAR', 'todos'],
 ]
 

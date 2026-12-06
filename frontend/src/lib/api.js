@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { textoEndereco } from './endereco'
 import { lerRefresh, lerToken, limparSessao, salvarAcesso, salvarSessao, temSessao } from './sessao'
 
 const http = axios.create({
@@ -66,14 +67,8 @@ export async function entrar(email, senha) {
   return api('GET', '/auth/me')
 }
 
-export const registrar = (nome, email, senha, tipo = 'cliente', codigo) =>
-  api('POST', '/auth/registrar', {
-    nome,
-    email,
-    senha,
-    tipo,
-    ...(codigo ? { codigo } : {}),
-  })
+export const registrar = (nome, email, senha, endereco = null) =>
+  api('POST', '/auth/registrar', { nome, email, senha, endereco })
 
 export const eu = () => api('GET', '/auth/me')
 
@@ -90,14 +85,25 @@ export async function listarTudo(caminho, params = {}) {
   }
 }
 
-/* acha o cliente por nome + telefone; se nao existir, cadastra */
-export async function acharOuCriar(nome, fone, cidade = '') {
+/* acha o cliente por nome + telefone; se nao existir, cadastra. Se achar e vier endereco novo, atualiza.
+   endereco = objeto { cep, rua, numero, complemento, bairro, cidade } ou null */
+export async function acharOuCriar(nome, fone, endereco = null) {
   const tel = fone.replace(/\D/g, '')
   const lista = await listarTudo('/clientes', { q: nome })
-  return (
-    lista.find((c) => (c.telefone || '').replace(/\D/g, '') === tel && c.nome.toLowerCase() === nome.toLowerCase()) ||
-    api('POST', '/clientes', { nome, telefone: fone, endereco: cidade })
-  )
+  const achado = lista.find((c) => (c.telefone || '').replace(/\D/g, '') === tel && c.nome.toLowerCase() === nome.toLowerCase())
+  if (!achado) return api('POST', '/clientes', { nome, telefone: fone, endereco })
+  if (endereco && textoEndereco(endereco) !== textoEndereco(achado.endereco)) return api('PUT', `/clientes/${achado.id}`, { endereco })
+  return achado
+}
+
+/* consulta o CEP no ViaCEP (gratuito, sem chave); devolve null se nao existir */
+export async function buscarCep(cep) {
+  const d = cep.replace(/\D/g, '')
+  if (d.length !== 8) return null
+  const r = await fetch(`https://viacep.com.br/ws/${d}/json/`)
+  if (!r.ok) throw new Error('ViaCEP fora do ar')
+  const j = await r.json()
+  return j.erro ? null : { rua: j.logradouro || '', bairro: j.bairro || '', cidade: j.localidade ? `${j.localidade}-${j.uf}` : '' }
 }
 
 /* monta ?a=1&b=2 ignorando valores vazios */

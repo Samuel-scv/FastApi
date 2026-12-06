@@ -3,6 +3,7 @@
 from .alugueis import Aluguel
 from .avaliacoes import Avaliacao
 from .clientes import Cliente
+from .configuracoes import Configuracao
 from .estoque import MovimentoEstoque
 from .favoritos import Favorito
 from .perguntas import Pergunta
@@ -12,4 +13,4 @@ from .produtos import Produto
 from .usuarios import Usuario
 from .vendas import Venda
 
-__all__ = ["Aluguel", "Avaliacao", "Cliente", "Favorito", "MovimentoEstoque", "Pergunta", "Reserva", "Plano", "Produto", "Usuario", "Venda"]
+__all__ = ["Aluguel", "Avaliacao", "Cliente", "Configuracao", "Favorito", "MovimentoEstoque", "Pergunta", "Reserva", "Plano", "Produto", "Usuario", "Venda"]

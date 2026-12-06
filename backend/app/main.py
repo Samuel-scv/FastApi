@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import models  # noqa: F401  (registra as tabelas no Base)
 from .core.config import settings
 from .core.database import Base, SessionLocal, atualizar_esquema_sqlite, engine
-from .routers import alugueis, auth, avaliacoes, clientes, estoque, favoritos, perguntas, planos, produtos, relatorios, reservas, usuarios, vendas
+from .routers import alugueis, auth, avaliacoes, clientes, configuracoes, estoque, favoritos, perguntas, planos, produtos, relatorios, reservas, usuarios, vendas
 from .seeds.dados_iniciais import popular_se_vazio
 from .services import estoque as estoque_service
 from .services import usuarios as usuarios_service
@@ -47,6 +47,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(usuarios.router)
+app.include_router(configuracoes.router)
 app.include_router(estoque.router)
 app.include_router(perguntas.router)
 app.include_router(avaliacoes.router)

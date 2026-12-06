@@ -12,6 +12,7 @@ import Estoque from './pages/Estoque'
 import Perguntas from './pages/Perguntas'
 import PerguntasVendedor from './pages/PerguntasVendedor'
 import Usuarios from './pages/admin/Usuarios'
+import Faixa from './pages/admin/Faixa'
 import { api, eu, getBase, listarTudo, setBase } from './lib/api'
 import { lerLocal } from './lib/local'
 import { ehEquipe, paginaDaUrl } from './lib/paginas'
@@ -24,7 +25,12 @@ export default function App() {
   const [erro, setErro] = useState('')
   const [local, setLocal] = useState(lerLocal)
   const [usuario, setUsuario] = useState(null)
+  const [sessaoPronta, setSessaoPronta] = useState(false)
+  const [faixa, setFaixa] = useState(null) /* faixa vermelha do topo; null = ainda nao carregou */
   const equipe = ehEquipe(usuario)
+  /* alugar exige conta: quem nao entrou cai direto no cadastro e volta para ALUGUE AQUI depois */
+  const precisaConta = pag === 'alugar' && !usuario
+  const pagina = precisaConta ? (sessaoPronta ? 'entrar' : null) : pag
 
   /* catalogo e planos sao publicos; clientes e alugueis exigem vendedor */
   const carregar = async (u = usuario) => {
@@ -35,6 +41,7 @@ export default function App() {
     setDados({ produtos: v(produtos), planos: v(planos), alugueis: v(alugueis), clientes: v(clientes) })
     const falha = [produtos, planos, alugueis, clientes].find((r) => r.status === 'rejected')
     setErro(falha ? falha.reason.message : '')
+    api('GET', '/config/faixa').then(setFaixa).catch(() => {})
   }
 
   const ir = (p) => {
@@ -53,7 +60,7 @@ export default function App() {
     (async () => {
       let u = null
       if (temSessao()) { try { u = await eu() } catch { limparSessao() } }
-      setUsuario(u); carregar(u)
+      setUsuario(u); carregar(u); setSessaoPronta(true)
     })()
     const expirou = () => { setUsuario(null); carregar(null); setErro('Sessao expirada. Entre novamente.') }
     window.addEventListener('galaxia:sessao-expirou', expirou)
@@ -68,24 +75,25 @@ export default function App() {
 
   return (
     <div className="ridge mx-auto my-3.5 w-[96%] max-w-[820px] border-4 border-ouro bg-black">
-      <Navbar pag={pag} ir={ir} usuario={usuario} />
+      <Navbar pag={pagina} ir={ir} usuario={usuario} faixa={faixa} />
       <main className="p-3.5">
         {erro && (
           <div className="mb-3 border-[3px] border-double border-[#990000] bg-[#ffffcc] p-2 font-sans text-xs font-bold text-[#990000]">
             {erro}<br /><br /><button className="bt" onClick={() => carregar()}>TENTAR DE NOVO</button> <button className="bt" onClick={configApi}>MUDAR ENDERECO DA API</button>
           </div>
         )}
-        {pag === 'inicio' && <Home dados={dados} ir={ir} alugarFita={alugarFita} />}
-        {pag === 'catalogo' && <Catalogo dados={dados} alugarFita={alugarFita} />}
-        {pag === 'alugar' && <Alugar dados={dados} recarregar={carregar} fitaInicial={fitaSel} equipe={equipe} usuario={usuario} ir={ir} />}
-        {pag === 'clube' && <Clube dados={dados} recarregar={carregar} equipe={equipe} usuario={usuario} />}
-        {pag === 'recados' && <Recados local={local} setLocal={setLocal} />}
-        {pag === 'sobre' && <Sobre dados={dados} />}
-        {pag === 'perguntas' && <Perguntas dados={dados} usuario={usuario} ir={ir} />}
-        {pag === 'estoque' && <Estoque equipe={equipe} usuario={usuario} ir={ir} recarregar={carregar} />}
-        {pag === 'perguntas-vendedor' && <PerguntasVendedor equipe={equipe} usuario={usuario} ir={ir} />}
-        {pag === 'usuarios' && <Usuarios usuario={usuario} ir={ir} />}
-        {pag === 'entrar' && <Auth usuario={usuario} aoEntrar={aoEntrar} aoSair={aoSair} ir={ir} />}
+        {pagina === 'inicio' && <Home dados={dados} ir={ir} alugarFita={alugarFita} />}
+        {pagina === 'catalogo' && <Catalogo dados={dados} alugarFita={alugarFita} />}
+        {pagina === 'alugar' && <Alugar dados={dados} recarregar={carregar} fitaInicial={fitaSel} equipe={equipe} usuario={usuario} ir={ir} />}
+        {pagina === 'clube' && <Clube dados={dados} recarregar={carregar} equipe={equipe} usuario={usuario} />}
+        {pagina === 'recados' && <Recados local={local} setLocal={setLocal} />}
+        {pagina === 'sobre' && <Sobre dados={dados} />}
+        {pagina === 'perguntas' && <Perguntas dados={dados} usuario={usuario} ir={ir} />}
+        {pagina === 'estoque' && <Estoque equipe={equipe} usuario={usuario} ir={ir} recarregar={carregar} />}
+        {pagina === 'perguntas-vendedor' && <PerguntasVendedor equipe={equipe} usuario={usuario} ir={ir} />}
+        {pagina === 'usuarios' && <Usuarios usuario={usuario} ir={ir} />}
+        {pagina === 'faixa' && <Faixa usuario={usuario} ir={ir} faixa={faixa} aoSalvar={setFaixa} />}
+        {pagina === 'entrar' && <Auth usuario={usuario} aoEntrar={aoEntrar} aoSair={aoSair} ir={ir} modoInicial={precisaConta ? 'registro' : 'login'} aviso={precisaConta ? 'Para alugar uma fita, crie sua conta (ou entre, se ja tem uma).' : ''} voltarPara={precisaConta ? 'alugar' : 'inicio'} />}
       </main>
       <Rodape visitas={local.visitas} onConfigApi={configApi} />
     </div>

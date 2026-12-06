@@ -4,6 +4,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from .alugueis import Aluguel
+from .endereco import Endereco, EnderecoEntrada
 from .vendas import Venda
 
 
@@ -14,7 +15,7 @@ class ClienteBase(BaseModel):
     email: str = ""
     telefone: str = ""
     documento: str = ""
-    endereco: str = ""
+    endereco: Optional[Endereco] = None
     plano_id: Optional[int] = None
 
 
@@ -23,7 +24,7 @@ class VincularUsuario(BaseModel):
 
 
 class ClienteCriar(ClienteBase):
-    pass
+    endereco: Optional[EnderecoEntrada] = None
 
 
 class ClienteAtualizar(BaseModel):
@@ -33,7 +34,7 @@ class ClienteAtualizar(BaseModel):
     email: Optional[str] = None
     telefone: Optional[str] = None
     documento: Optional[str] = None
-    endereco: Optional[str] = None
+    endereco: Optional[EnderecoEntrada] = None
     plano_id: Optional[int] = None
 
 
