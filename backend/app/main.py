@@ -6,8 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import models  # noqa: F401  (registra as tabelas no Base)
 from .core.config import settings
 from .core.database import Base, SessionLocal, atualizar_esquema_sqlite, engine
-from .routers import alugueis, auth, avaliacoes, clientes, configuracoes, estoque, favoritos, perguntas, planos, produtos, relatorios, reservas, usuarios, vendas
-from .seeds.dados_iniciais import popular_se_vazio
+from .routers import alugueis, auth, avaliacoes, clientes, configuracoes, estoque, favoritos, meus_alugueis, perguntas, planos, produtos, relatorios, reservas, usuarios, vendas
+from .seeds.dados_iniciais import criar_contas_demo, popular_se_vazio
 from .services import estoque as estoque_service
 from .services import usuarios as usuarios_service
 
@@ -21,6 +21,8 @@ async def lifespan(app: FastAPI):
     try:
         popular_se_vazio(db)
         usuarios_service.criar_admin_inicial(db)
+        usuarios_service.criar_vendedor_inicial(db)
+        criar_contas_demo(db)
         estoque_service.sincronizar_saldos_iniciais(db)
     finally:
         db.close()
@@ -58,6 +60,7 @@ app.include_router(produtos.router)
 app.include_router(clientes.router)
 app.include_router(planos.router)
 app.include_router(alugueis.router)
+app.include_router(meus_alugueis.router)
 app.include_router(vendas.router)
 
 

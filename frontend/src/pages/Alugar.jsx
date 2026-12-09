@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Caixa, Arco } from '../components/Caixa'
 import CampoEndereco from '../components/CampoEndereco'
 import { acharOuCriar, api } from '../lib/api'
@@ -13,18 +13,28 @@ export default function Alugar({ dados, recarregar, fitaInicial, equipe, usuario
   const [end, setEnd] = useState(enderecoVazio)
   const mudarEnd = (patch) => setEnd((p) => ({ ...p, ...patch }))
   const enderecoConta = !outro && enderecoUtil(usuario?.endereco) ? usuario.endereco : null
+  /* cliente comum: aluga pela propria conta e ve so os proprios alugueis; equipe aluga para qualquer cliente */
+  const [meus, setMeus] = useState([])
+  const carregarMeus = () => api('GET', '/meus-alugueis').then(setMeus).catch(() => {})
+  useEffect(() => { if (!equipe) carregarMeus() }, [equipe])
   const nomeC = (id) => dados.clientes.find((c) => c.id === id)?.nome ?? `#${id}`
   const titulo = (id) => dados.produtos.find((p) => p.id === id)?.titulo ?? `#${id}`
 
   const enviar = async () => {
-    if (!f.nome.trim()) return alert('PREENCHA O SEU NOME!!!')
+    if (equipe && !f.nome.trim()) return alert('PREENCHA O SEU NOME!!!')
     if (!f.fone.trim()) return alert('Precisamos do telefone para avisar do vencimento.')
     if (!f.fita) return alert('Escolha uma fita!')
     if (!enderecoConta && erroEndereco(end)) return alert(`${erroEndereco(end)}\nPrecisamos do endereco para a entrega.`)
     const endereco = enderecoConta ? montarEndereco(enderecoConta) : montarEndereco(end)
     try {
-      const c = await acharOuCriar(f.nome.trim(), f.fone.trim(), endereco)
-      const a = await api('POST', '/alugueis', { cliente_id: c.id, produto_id: Number(f.fita), dias: Number(f.dias) })
+      let a
+      if (equipe) {
+        const c = await acharOuCriar(f.nome.trim(), f.fone.trim(), endereco)
+        a = await api('POST', '/alugueis', { cliente_id: c.id, produto_id: Number(f.fita), dias: Number(f.dias) })
+      } else {
+        a = await api('POST', '/meus-alugueis', { produto_id: Number(f.fita), dias: Number(f.dias), telefone: f.fone.trim(), endereco })
+        carregarMeus()
+      }
       await recarregar()
       alert(`FICHA REGISTRADA COM SUCESSO!!!\n\nFita: ${titulo(a.produto_id)}\nValor: ${dinheiro(a.valor)}\nDevolver ate: ${dataBR(a.data_prevista)}\n\nVamos entregar no endereco informado. E nao esqueca de rebobinar!`)
     } catch (e) { alert(`NAO FOI POSSIVEL ALUGAR:\n${e.message}`) }
@@ -47,7 +57,7 @@ export default function Alugar({ dados, recarregar, fitaInicial, equipe, usuario
         <p>{enderecoConta ? 'Confira seus dados abaixo.' : 'Preencha seus dados abaixo. Digite o CEP e o endereco aparece sozinho.'}</p>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
-            <label className="rotulo">SEU NOME COMPLETO</label><input className="campo" value={f.nome} onChange={set('nome')} />
+            <label className="rotulo">SEU NOME COMPLETO</label><input className="campo" value={f.nome} onChange={set('nome')} disabled={!equipe} />
             <label className="rotulo">TELEFONE</label><input className="campo" value={f.fone} onChange={set('fone')} placeholder="(018) 000-0000" />
             {enderecoConta ? (
               <>
@@ -70,6 +80,31 @@ export default function Alugar({ dados, recarregar, fitaInicial, equipe, usuario
         <p className="mt-3.5 text-center"><button className="bt bt-grande" onClick={enviar}>ENVIAR FICHA &gt;&gt;&gt;</button></p>
         <p className="text-xs text-[#ccc]">Atrasou? A multa e cobrada por dia, por fita, e a conta fica bloqueada ate a devolucao. Socio do clube pode ganhar dias extras de prazo.</p>
       </Caixa>
+
+      {!equipe && meus.length > 0 && (
+        <>
+          <Arco />
+          <Caixa titulo="Seus alugueis">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse bg-[#000055] text-sm">
+                <thead><tr>{['FITA', 'RETIRADA', 'DEVOLVER ATE', 'SITUACAO'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+                <tbody>
+                  {meus.map((a) => (
+                    <tr key={a.id}>
+                      <td className="td">{titulo(a.produto_id)}</td><td className="td">{dataBR(a.data_retirada)}</td><td className="td">{dataBR(a.data_prevista)}</td>
+                      <td className="td">
+                        {a.status === 'devolvido' ? <span className="text-[#ccc]">DEVOLVIDA</span>
+                          : a.dias_atraso > 0 ? <span className="pisca font-bold text-[#ff6666]">ATRASADA {a.dias_atraso} DIA(S) - MULTA {dinheiro(a.multa_estimada)}</span>
+                            : <span className="font-bold text-verde">EM DIA</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Caixa>
+        </>
+      )}
 
       {equipe && (
         <>

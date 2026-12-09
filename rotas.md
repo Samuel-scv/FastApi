@@ -134,3 +134,25 @@ Exigem login. `perda` e `ajuste` só para admin.
 | Método | Rota | O que faz |
 |--------|------|-----------|
 | GET | `/` | Raiz |
+
+## meus-alugueis
+
+Qualquer conta logada (cliente, vendedor ou admin). O cliente comum aluga por aqui; `/alugueis` é só da equipe.
+
+| Método | Rota | O que faz |
+|--------|------|-----------|
+| GET | `/meus-alugueis` | Aluguéis de quem está logado |
+| POST | `/meus-alugueis` | Alugar para mim: `{produto_id, dias, telefone, endereco}`. O endereço de entrega é obrigatório; o cadastro de cliente nasce da conta |
+
+## config
+
+| Método | Rota | Quem | O que faz |
+|--------|------|------|-----------|
+| GET | `/config/faixa` | público | Texto e estado (`ativa`) da faixa vermelha do topo |
+| PUT | `/config/faixa` | admin | Muda o texto (até 300 caracteres) ou esconde a faixa com `ativa: false` |
+
+## endereço
+
+`endereco` (em `/auth/registrar`, `/clientes` e nas respostas de `/auth/me` e `/clientes`) é um objeto com
+`cep`, `rua`, `numero`, `complemento`, `bairro` e `cidade`, ou `null`. CEP com 8 números; preenchido, exige `cep`, `rua`, `numero` e `cidade`.
+

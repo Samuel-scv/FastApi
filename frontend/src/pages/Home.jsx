@@ -14,7 +14,7 @@ export default function Home({ dados, ir, alugarFita }) {
           <a className="cursor-pointer text-neon underline" onClick={() => ir('catalogo')}>catalogo completo</a>, reserva sua fita pela internet e ainda assina o{' '}
           <a className="cursor-pointer text-neon underline" onClick={() => ir('clube')}>clube de socios</a>.
         </p>
-        <p className="leading-relaxed"><span className="pisca font-bold text-red-600">*** NOVIDADE ***</span> Agora voce pode alugar sem sair de casa! Preencha a ficha em <a className="cursor-pointer text-neon underline" onClick={() => ir('alugar')}>ALUGUE AQUI</a> e passe na loja para retirar.</p>
+        <p className="leading-relaxed"><span className="pisca font-bold text-red-600">*** NOVIDADE ***</span> Agora voce pode alugar sem sair de casa! Preencha a ficha em <a className="cursor-pointer text-neon underline" onClick={() => ir('alugar')}>ALUGUE AQUI</a> e a gente entrega a fita no seu endereco.</p>
       </Caixa>
       <Arco />
       <Caixa titulo="Lancamentos da semana">

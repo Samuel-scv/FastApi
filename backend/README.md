@@ -38,6 +38,21 @@ Opcional — copie o `.env.example` para `.env`. Sem ele valem os padrões.
 | `CORS_ORIGINS`  | `*`                  | origens liberadas (separe por vírgula) |
 | `MULTA_POR_DIA` | `3.5`                | multa por dia de atraso (R$)       |
 | `DIAS_PLANO`    | `30`                 | duração de cada mensalidade (dias) |
+| `ADMIN_EMAIL` / `ADMIN_SENHA` | vazio  | se preenchidos, criam o 1º admin no start |
+| `VENDEDOR_EMAIL` / `VENDEDOR_SENHA` | vazio | se preenchidos, criam o 1º vendedor no start |
+| `CONTAS_DEMO`   | `1`                  | `0` desliga as contas de demonstração (abaixo) |
+
+### Contas de demonstração
+
+Para a faculdade, o backend cria sozinho duas contas no start (se ainda não existirem):
+
+| Conta | E-mail | Senha |
+|-------|--------|-------|
+| Admin | `admin@galaxia.com` | `admin12345` |
+| Vendedor | `vendedor@galaxia.com` | `vendedor12345` |
+
+As senhas são públicas de propósito. Num uso real, coloque `CONTAS_DEMO=0` no `.env`.
+Não existe "código da equipe": vendedor é quem o admin promove em `PATCH /usuarios/{id}`, ou a conta de demonstração acima.
 
 ## Estrutura
 
@@ -66,6 +81,13 @@ Fluxo de uma requisição: `router → service → (regras + models) → schema 
   `POST /clientes/{id}/vincular-usuario` liga os dois, e só depois disso essa conta consegue avaliar títulos.
 - **Papéis:** quem se cadastra no site é `cliente` (só pergunta e vê a vitrine). `vendedor` e `admin` acessam o balcão
   (clientes, aluguéis, vendas, estoque) e respondem perguntas. O admin promove vendedores em `PATCH /usuarios/{id}`.
+- **Endereço:** usuário e cliente têm as colunas `cep`, `rua`, `numero`, `complemento`, `bairro` e `cidade`. A API recebe e devolve
+  um objeto `endereco` (ou `null`). O CEP precisa ter 8 números e vai salvo como `00000-000`; se algum campo vier preenchido,
+  `cep`, `rua`, `numero` e `cidade` são obrigatórios. A busca do endereço pelo CEP (ViaCEP) é feita pelo frontend.
+- **Cliente alugando para si:** `POST /meus-alugueis` (qualquer conta logada) cria o cadastro de cliente ligado à conta, guarda
+  telefone e endereço de entrega e abre o aluguel. `GET /meus-alugueis` lista só os aluguéis de quem está logado.
+  As rotas `/alugueis` e `/clientes` continuam só para a equipe.
+- **Faixa do topo:** `GET /config/faixa` (público) e `PUT /config/faixa` (admin) mudam o texto da faixa vermelha ou a escondem.
 - **Estoque:** alugar ou vender sem cópia disponível retorna 409. A devolução repõe 1 cópia.
   Toda mudança no estoque (cadastro, aluguel, devolução, venda, entrada, perda, ajuste) grava uma linha em
   `GET /estoque/movimentos`. `GET /estoque` mostra, por título, quantas cópias estão na prateleira, na rua e no total,

@@ -1,4 +1,4 @@
-from .alugueis import Aluguel, AluguelCriar, AluguelLoteCriar, Devolucao
+from .alugueis import Aluguel, AluguelCriar, AluguelLoteCriar, Devolucao, MeuAluguelCriar
 from .avaliacoes import Avaliacao, AvaliacaoCriar
 from .clientes import (
     Cliente,

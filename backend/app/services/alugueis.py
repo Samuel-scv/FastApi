@@ -4,6 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
 
 from .. import models, regras, schemas
+from ..schemas.endereco import aplicar
 from . import estoque as estoque_service
 
 
@@ -112,3 +113,32 @@ def devolver(db: Session, aluguel_id: int, dados: schemas.Devolucao) -> schemas.
     db.commit()
     db.refresh(aluguel)
     return serializar(aluguel)
+
+
+def _cliente_da_conta(db: Session, usuario: models.Usuario) -> models.Cliente:
+    """Cadastro de cliente ligado à conta de quem está logado; cria na primeira vez."""
+    cliente = db.query(models.Cliente).filter(models.Cliente.usuario_id == usuario.id).first()
+    if not cliente:
+        cliente = models.Cliente(nome=usuario.nome, email=usuario.email, usuario_id=usuario.id)
+        db.add(cliente)
+        db.flush()
+    return cliente
+
+
+def registrar_meu(db: Session, usuario: models.Usuario, dados: schemas.MeuAluguelCriar) -> schemas.Aluguel:
+    """Cliente logado aluga para si. Guarda telefone e endereço de entrega no cadastro dele."""
+    if not dados.endereco.cep:
+        raise HTTPException(422, "Informe o endereço completo para a entrega.")
+    cliente = _cliente_da_conta(db, usuario)
+    cliente.telefone = dados.telefone
+    aplicar(cliente, dados.endereco)
+    db.flush()
+    return registrar(db, schemas.AluguelCriar(cliente_id=cliente.id, produto_id=dados.produto_id, dias=dados.dias))
+
+
+def listar_meus(db: Session, usuario: models.Usuario) -> list[schemas.Aluguel]:
+    cliente = db.query(models.Cliente).filter(models.Cliente.usuario_id == usuario.id).first()
+    if not cliente:
+        return []
+    alugueis = sorted(cliente.alugueis, key=lambda a: (a.data_retirada, a.id), reverse=True)
+    return [serializar(a) for a in alugueis]

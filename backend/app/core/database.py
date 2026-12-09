@@ -62,8 +62,7 @@ _COLUNAS_ENDERECO = ("cep", "rua", "numero", "complemento", "bairro", "cidade")
 
 def _endereco_em_colunas(inspetor) -> None:
     """Cria as colunas de endereço e aproveita o que já estava na coluna antiga `endereco`
-    (JSON ou texto solto). Texto solto, como "Araçatuba/SP", vai para `cidade`. A coluna antiga
-    fica no banco, sem uso. Só mexe em linhas que ainda não têm endereço nas colunas novas."""
+    (JSON ou texto solto). Texto solto, como "Araçatuba/SP", vai para `cidade`. Depois a coluna antiga é removida (se o SQLite permitir). Só mexe em linhas que ainda não têm endereço nas colunas novas."""
     import json
 
     for tabela in ("usuarios", "clientes"):
@@ -89,3 +88,9 @@ def _endereco_em_colunas(inspetor) -> None:
                 valores = {n: str(dados.get(n, "")) for n in _COLUNAS_ENDERECO}
                 sets = ", ".join(f"{n} = :{n}" for n in _COLUNAS_ENDERECO)
                 conn.execute(text(f"UPDATE {tabela} SET {sets} WHERE id = :id"), {**valores, "id": id_})
+        # dados já copiados: a coluna antiga não serve mais. Se o SQLite for velho demais para DROP COLUMN, ela fica sem uso.
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE {tabela} DROP COLUMN endereco"))
+        except Exception:
+            pass

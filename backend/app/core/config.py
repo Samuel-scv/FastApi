@@ -45,6 +45,10 @@ class Settings:
     REFRESH_TOKEN_EXPIRE_DAYS: int = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
     ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "")  # se preenchidos, cria o 1º admin no start
     ADMIN_SENHA: str = os.getenv("ADMIN_SENHA", "")
+    VENDEDOR_EMAIL: str = os.getenv("VENDEDOR_EMAIL", "")  # se preenchidos, cria o 1º vendedor no start
+    VENDEDOR_SENHA: str = os.getenv("VENDEDOR_SENHA", "")
+    # Contas de demonstração (admin e vendedor) criadas no start. CONTAS_DEMO=0 desliga.
+    CONTAS_DEMO: bool = os.getenv("CONTAS_DEMO", "1").strip().lower() not in ("0", "false", "nao", "não", "")
 
 
 settings = Settings()

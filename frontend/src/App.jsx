@@ -15,7 +15,7 @@ import Usuarios from './pages/admin/Usuarios'
 import Faixa from './pages/admin/Faixa'
 import { api, eu, getBase, listarTudo, setBase } from './lib/api'
 import { lerLocal } from './lib/local'
-import { ehEquipe, paginaDaUrl } from './lib/paginas'
+import { PAGINAS_PUBLICAS, ehEquipe, paginaDaUrl } from './lib/paginas'
 import { limparSessao, temSessao } from './lib/sessao'
 
 export default function App() {
@@ -28,9 +28,13 @@ export default function App() {
   const [sessaoPronta, setSessaoPronta] = useState(false)
   const [faixa, setFaixa] = useState(null) /* faixa vermelha do topo; null = ainda nao carregou */
   const equipe = ehEquipe(usuario)
-  /* alugar exige conta: quem nao entrou cai direto no cadastro e volta para ALUGUE AQUI depois */
-  const precisaConta = pag === 'alugar' && !usuario
-  const pagina = precisaConta ? (sessaoPronta ? 'entrar' : null) : pag
+  /* home, catalogo e quem somos sao abertos; qualquer outra funcao (alugar, clube, perguntas, livro de visitas,
+     equipe) exige login: quem nao entrou cai na tela de entrar e, depois de entrar, volta para a pagina que queria.
+     Quem tentou alugar cai direto no cadastro. */
+  const semLogin = !usuario && !PAGINAS_PUBLICAS.includes(pag)
+  const querAlugar = semLogin && pag === 'alugar'
+  const pagina = semLogin ? (sessaoPronta ? 'entrar' : null) : pag
+  const voltarPara = pag === 'entrar' ? 'inicio' : pag
 
   /* catalogo e planos sao publicos; clientes e alugueis exigem vendedor */
   const carregar = async (u = usuario) => {
@@ -93,7 +97,14 @@ export default function App() {
         {pagina === 'perguntas-vendedor' && <PerguntasVendedor equipe={equipe} usuario={usuario} ir={ir} />}
         {pagina === 'usuarios' && <Usuarios usuario={usuario} ir={ir} />}
         {pagina === 'faixa' && <Faixa usuario={usuario} ir={ir} faixa={faixa} aoSalvar={setFaixa} />}
-        {pagina === 'entrar' && <Auth usuario={usuario} aoEntrar={aoEntrar} aoSair={aoSair} ir={ir} modoInicial={precisaConta ? 'registro' : 'login'} aviso={precisaConta ? 'Para alugar uma fita, crie sua conta (ou entre, se ja tem uma).' : ''} voltarPara={precisaConta ? 'alugar' : 'inicio'} />}
+        {pagina === 'entrar' && (
+          <Auth
+            usuario={usuario} aoEntrar={aoEntrar} aoSair={aoSair} ir={ir}
+            modoInicial={querAlugar ? 'registro' : 'login'}
+            aviso={querAlugar ? 'Para alugar uma fita, crie sua conta (ou entre, se ja tem uma).' : semLogin ? 'Entre na sua conta para usar esta funcao.' : ''}
+            voltarPara={voltarPara}
+          />
+        )}
       </main>
       <Rodape visitas={local.visitas} onConfigApi={configApi} />
     </div>

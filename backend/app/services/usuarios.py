@@ -14,10 +14,10 @@ def obter_por_email(db: Session, email: str) -> models.Usuario | None:
   return db.query(models.Usuario).filter(models.Usuario.email == email.lower()).first()
 
 
-def criar(db: Session, dados: schemas.UsuarioCriar, admin: bool = False) -> models.Usuario:
+def criar(db: Session, dados: schemas.UsuarioCriar, admin: bool = False, vendedor: bool = False) -> models.Usuario:
   if obter_por_email(db, dados.email):
     raise HTTPException(409, "Já existe um usuário com esse e-mail.")
-  usuario = models.Usuario(nome=dados.nome, email=dados.email.lower(), senha_hash=hash_senha(dados.senha), admin=admin)
+  usuario = models.Usuario(nome=dados.nome, email=dados.email.lower(), senha_hash=hash_senha(dados.senha), admin=admin, vendedor=vendedor)
   aplicar(usuario, dados.endereco)
   db.add(usuario)
   db.commit()
@@ -38,6 +38,13 @@ def criar_admin_inicial(db: Session) -> None:
   if not settings.ADMIN_EMAIL or not settings.ADMIN_SENHA or obter_por_email(db, settings.ADMIN_EMAIL):
     return
   criar(db, schemas.UsuarioCriar(nome="Administrador", email=settings.ADMIN_EMAIL, senha=settings.ADMIN_SENHA), admin=True)
+
+
+def criar_vendedor_inicial(db: Session) -> None:
+  """Cria o primeiro vendedor (só equipe, sem admin) a partir do .env (VENDEDOR_EMAIL / VENDEDOR_SENHA), se ainda não existir."""
+  if not settings.VENDEDOR_EMAIL or not settings.VENDEDOR_SENHA or obter_por_email(db, settings.VENDEDOR_EMAIL):
+    return
+  criar(db, schemas.UsuarioCriar(nome="Vendedor", email=settings.VENDEDOR_EMAIL, senha=settings.VENDEDOR_SENHA), vendedor=True)
 
 
 def listar(db: Session) -> list[models.Usuario]:

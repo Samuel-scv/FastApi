@@ -5,6 +5,29 @@ from sqlalchemy.orm import Session
 
 from .. import models
 from ..core.config import settings
+from ..core.seguranca import hash_senha
+
+
+# Contas de demonstração para a faculdade: quem abrir o site já consegue entrar como admin e como vendedor.
+# Para desligar (produção de verdade), coloque CONTAS_DEMO=0 no .env.
+CONTAS_DEMO = [
+    {"nome": "Administrador Demo", "email": "admin@galaxia.com", "senha": "admin12345", "admin": True, "vendedor": False},
+    {"nome": "Vendedor Demo", "email": "vendedor@galaxia.com", "senha": "vendedor12345", "admin": False, "vendedor": True},
+]
+
+
+def criar_contas_demo(db: Session) -> None:
+    """Cria o admin e o vendedor de demonstração se ainda não existirem (não mexe nos que já existem)."""
+    if not settings.CONTAS_DEMO:
+        return
+    for conta in CONTAS_DEMO:
+        if db.query(models.Usuario).filter(models.Usuario.email == conta["email"]).first():
+            continue
+        db.add(models.Usuario(
+            nome=conta["nome"], email=conta["email"], senha_hash=hash_senha(conta["senha"]),
+            admin=conta["admin"], vendedor=conta["vendedor"],
+        ))
+    db.commit()
 
 
 def popular_se_vazio(db: Session) -> None:

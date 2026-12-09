@@ -3,11 +3,23 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .endereco import EnderecoEntrada
+
 
 class AluguelCriar(BaseModel):
     cliente_id: int
     produto_id: int
     dias: int = Field(ge=1, le=30, default=3)
+
+
+class MeuAluguelCriar(BaseModel):
+    """Cliente logado alugando para si mesmo: o cadastro de cliente é criado/atualizado a partir da conta."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    produto_id: int
+    dias: int = Field(ge=1, le=30, default=3)
+    telefone: str = Field(min_length=8, max_length=30)
+    endereco: EnderecoEntrada  # obrigatório: a fita é entregue
 
 
 class AluguelLoteCriar(BaseModel):

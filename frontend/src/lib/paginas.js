@@ -23,6 +23,9 @@ export const ehEquipe = (usuario) =>
       usuario.role === 'vendedor')
   )
 
+/* paginas que qualquer visitante ve; todas as outras (alugar, clube, perguntas, livro de visitas, equipe...) exigem login */
+export const PAGINAS_PUBLICAS = ['inicio', 'catalogo', 'sobre', 'entrar']
+
 export const podeVer = (acesso, usuario) =>
   acesso === 'todos' ||
   (acesso === 'equipe' && ehEquipe(usuario)) ||
