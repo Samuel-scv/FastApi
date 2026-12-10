@@ -5,6 +5,7 @@ from .clientes import (
     ClienteAtualizar,
     ClienteCriar,
     HistoricoCliente,
+    MeuPlanoAssinar,
     RenovacaoPlano,
     VincularUsuario,
 )

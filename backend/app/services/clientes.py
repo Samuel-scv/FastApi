@@ -135,3 +135,24 @@ def historico(db: Session, cliente_id: int) -> schemas.HistoricoCliente:
         alugueis=[alugueis_service.serializar(a) for a in alugueis],
         vendas=[schemas.Venda.model_validate(v) for v in vendas],
     )
+
+
+def meu_cadastro(db: Session, usuario: models.Usuario) -> schemas.Cliente | None:
+    """Cadastro de cliente ligado à conta de quem está logado (None se ainda não alugou nem assinou nada)."""
+    cliente = db.query(models.Cliente).filter(models.Cliente.usuario_id == usuario.id).first()
+    return serializar(db, cliente) if cliente else None
+
+
+def assinar_meu_plano(db: Session, usuario: models.Usuario, dados: schemas.MeuPlanoAssinar) -> schemas.Cliente:
+    """Quem está logado assina (ou troca) o plano do clube. O cadastro de cliente nasce da conta e fica ligado a ela."""
+    _validar_plano(db, dados.plano_id)
+    cliente = alugueis_service.cliente_da_conta(db, usuario)
+    if cliente.plano_id == dados.plano_id and regras.status_do_plano(cliente) == "ativo":
+        raise HTTPException(409, "Você já é sócio deste plano.")
+    cliente.telefone = dados.telefone
+    cliente.plano_id = dados.plano_id
+    cliente.plano_vencimento = _nova_mensalidade()
+    db.commit()
+    db.refresh(cliente)
+    return serializar(db, cliente)
+

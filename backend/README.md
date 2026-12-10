@@ -81,12 +81,16 @@ Fluxo de uma requisição: `router → service → (regras + models) → schema 
   `POST /clientes/{id}/vincular-usuario` liga os dois, e só depois disso essa conta consegue avaliar títulos.
 - **Papéis:** quem se cadastra no site é `cliente` (só pergunta e vê a vitrine). `vendedor` e `admin` acessam o balcão
   (clientes, aluguéis, vendas, estoque) e respondem perguntas. O admin promove vendedores em `PATCH /usuarios/{id}`.
+  **Vendedor comum não entra na área do cliente** (`/meus-alugueis`, `/meu-plano`, `/favoritos`, fazer pergunta, avaliar): recebe 403.
+  Cliente e admin entram. Quem é vendedor e admin ao mesmo tempo também entra.
 - **Endereço:** usuário e cliente têm as colunas `cep`, `rua`, `numero`, `complemento`, `bairro` e `cidade`. A API recebe e devolve
   um objeto `endereco` (ou `null`). O CEP precisa ter 8 números e vai salvo como `00000-000`; se algum campo vier preenchido,
   `cep`, `rua`, `numero` e `cidade` são obrigatórios. A busca do endereço pelo CEP (ViaCEP) é feita pelo frontend.
 - **Cliente alugando para si:** `POST /meus-alugueis` (qualquer conta logada) cria o cadastro de cliente ligado à conta, guarda
   telefone e endereço de entrega e abre o aluguel. `GET /meus-alugueis` lista só os aluguéis de quem está logado.
   As rotas `/alugueis` e `/clientes` continuam só para a equipe.
+- **Clube pela própria conta:** `POST /meu-plano` (qualquer conta logada) assina ou troca o plano, cria o cadastro de cliente ligado à
+  conta e guarda o telefone. `GET /meu-plano` mostra o plano e o vencimento. A mensalidade continua sendo paga no balcão.
 - **Faixa do topo:** `GET /config/faixa` (público) e `PUT /config/faixa` (admin) mudam o texto da faixa vermelha ou a escondem.
 - **Estoque:** alugar ou vender sem cópia disponível retorna 409. A devolução repõe 1 cópia.
   Toda mudança no estoque (cadastro, aluguel, devolução, venda, entrada, perda, ajuste) grava uma linha em

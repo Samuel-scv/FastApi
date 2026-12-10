@@ -19,6 +19,14 @@ class ClienteBase(BaseModel):
     plano_id: Optional[int] = None
 
 
+class MeuPlanoAssinar(BaseModel):
+    """Quem está logado assinando o clube: o cadastro de cliente é criado/ligado à conta."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    plano_id: int
+    telefone: str = Field(min_length=8, max_length=30)
+
+
 class VincularUsuario(BaseModel):
     usuario_id: int
 

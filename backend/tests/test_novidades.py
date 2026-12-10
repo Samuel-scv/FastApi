@@ -136,3 +136,76 @@ def test_contas_demo_podem_ser_desligadas(monkeypatch):
   db = _db()
   seeds.criar_contas_demo(db)
   assert service.listar(db) == []
+
+
+# ---------- clube de sócios pela própria conta ----------
+def _plano(client):
+  return client.post("/planos", json={"nome": "Gold", "preco_mensal": 30, "limite_mensal": 5}).json()
+
+
+def test_cliente_assina_o_clube_e_o_plano_fica_ligado_a_conta(client, anonimo):
+  plano = _plano(client)
+  cli, uid = cadastrar(anonimo, "Maria Souza", "maria@x.com")
+  assert anonimo.get("/meu-plano", headers=cli).json() is None  # ainda sem cadastro
+  r = anonimo.post("/meu-plano", json={"plano_id": plano["id"], "telefone": "(53) 99999-0000"}, headers=cli)
+  assert r.status_code == 200, r.text
+  assert r.json()["nome"] == "Maria Souza" and r.json()["plano_id"] == plano["id"] and r.json()["plano_status"] == "ativo"
+  assert r.json()["usuario_id"] == uid  # ligado à conta de quem assinou
+  assert anonimo.get("/meu-plano", headers=cli).json()["telefone"] == "(53) 99999-0000"
+
+
+def test_clube_nao_cria_cadastro_duplicado_e_aceita_troca_de_plano(client, anonimo):
+  ouro = _plano(client)
+  prata = client.post("/planos", json={"nome": "Prata", "preco_mensal": 20, "limite_mensal": 3}).json()
+  cli, _ = cadastrar(anonimo, "Maria Souza", "maria@x.com")
+  anonimo.post("/meu-plano", json={"plano_id": ouro["id"], "telefone": "(53) 99999-0000"}, headers=cli)
+  assert anonimo.post("/meu-plano", json={"plano_id": ouro["id"], "telefone": "(53) 99999-0000"}, headers=cli).status_code == 409
+  assert anonimo.post("/meu-plano", json={"plano_id": prata["id"], "telefone": "(53) 99999-0000"}, headers=cli).json()["plano_id"] == prata["id"]
+  assert len([c for c in client.get("/clientes").json()["itens"] if c["nome"] == "Maria Souza"]) == 1
+
+
+def test_clube_exige_login_plano_valido_e_telefone(client, anonimo):
+  plano = _plano(client)
+  corpo = {"plano_id": plano["id"], "telefone": "(53) 99999-0000"}
+  assert anonimo.post("/meu-plano", json=corpo).status_code == 401
+  cli, _ = cadastrar(anonimo, "Maria Souza", "maria@x.com")
+  assert anonimo.post("/meu-plano", json={**corpo, "plano_id": 999}, headers=cli).status_code == 400
+  assert anonimo.post("/meu-plano", json={**corpo, "telefone": ""}, headers=cli).status_code == 422
+
+
+# ---------- vendedor não entra na área do cliente; admin entra ----------
+def _vendedor(client, anonimo):
+  ven, vid = cadastrar(anonimo, "João Vendedor", "joao@x.com")
+  assert client.patch(f"/usuarios/{vid}", json={"vendedor": True}).status_code == 200
+  return ven, vid
+
+
+def test_vendedor_nao_acessa_a_area_do_cliente(client, anonimo):
+  produto = novo_produto(client)
+  plano = _plano(client)
+  ven, _ = _vendedor(client, anonimo)
+  assert anonimo.get("/meus-alugueis", headers=ven).status_code == 403
+  assert anonimo.post("/meus-alugueis", json=_pedido(produto["id"]), headers=ven).status_code == 403
+  assert anonimo.get("/meu-plano", headers=ven).status_code == 403
+  assert anonimo.post("/meu-plano", json={"plano_id": plano["id"], "telefone": "(53) 99999-0000"}, headers=ven).status_code == 403
+  assert anonimo.get("/favoritos", headers=ven).status_code == 403
+  assert anonimo.get("/perguntas/minhas", headers=ven).status_code == 403
+  assert anonimo.post(f"/perguntas/produto/{produto['id']}", json={"texto": "Tem dublado?"}, headers=ven).status_code == 403
+
+
+def test_vendedor_continua_com_o_balcao(client, anonimo):
+  ven, _ = _vendedor(client, anonimo)
+  assert anonimo.get("/clientes", headers=ven).status_code == 200
+  assert anonimo.get("/alugueis", headers=ven).status_code == 200
+  assert anonimo.get("/perguntas", headers=ven).status_code == 200  # caixa de entrada
+
+
+def test_admin_entra_na_area_do_cliente_mesmo_marcado_como_vendedor(client, anonimo):
+  produto = novo_produto(client, estoque=2)
+  assert client.get("/meus-alugueis").status_code == 200  # `client` é o admin
+  assert client.get("/meu-plano").status_code == 200
+  assert client.get("/favoritos").status_code == 200
+  assert client.post("/meus-alugueis", json=_pedido(produto["id"])).status_code == 201
+  ven, vid = _vendedor(client, anonimo)
+  assert client.patch(f"/usuarios/{vid}", json={"admin": True}).status_code == 200  # vendedor + admin
+  assert anonimo.get("/meus-alugueis", headers=ven).status_code == 200

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
-from ..core.auth import usuario_atual
+from ..core.auth import exigir_cliente
 from ..core.database import get_db
 from ..core.paginacao import Pagina
 from ..services import avaliacoes as service
@@ -17,6 +17,6 @@ def avaliacoes_do_titulo(produto_id: int, pagina: int = 1, por_pagina: int = 20,
 
 
 @router.post("/produto/{produto_id}", response_model=schemas.Avaliacao, status_code=201)
-def avaliar(produto_id: int, dados: schemas.AvaliacaoCriar, usuario: models.Usuario = Depends(usuario_atual), db: Session = Depends(get_db)):
+def avaliar(produto_id: int, dados: schemas.AvaliacaoCriar, usuario: models.Usuario = Depends(exigir_cliente), db: Session = Depends(get_db)):
   """Cliente logado avalia um título que já alugou ou comprou. Uma avaliação por título."""
   return service.criar(db, produto_id, dados, usuario)

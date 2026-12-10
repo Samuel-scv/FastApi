@@ -137,12 +137,21 @@ Exigem login. `perda` e `ajuste` só para admin.
 
 ## meus-alugueis
 
-Qualquer conta logada (cliente, vendedor ou admin). O cliente comum aluga por aqui; `/alugueis` é só da equipe.
+Conta de cliente ou admin. Vendedor comum recebe 403: a área do cliente não é dele. O cliente comum aluga por aqui; `/alugueis` é só da equipe.
 
 | Método | Rota | O que faz |
 |--------|------|-----------|
 | GET | `/meus-alugueis` | Aluguéis de quem está logado |
 | POST | `/meus-alugueis` | Alugar para mim: `{produto_id, dias, telefone, endereco}`. O endereço de entrega é obrigatório; o cadastro de cliente nasce da conta |
+
+## meu-plano
+
+Conta de cliente ou admin (vendedor comum recebe 403). O clube é assinado pela própria conta; `PUT /clientes/{id}` com `plano_id` continua só para a equipe.
+
+| Método | Rota | O que faz |
+|--------|------|-----------|
+| GET | `/meu-plano` | Meu cadastro de cliente, com plano, vencimento e `plano_status`. `null` se ainda não tenho |
+| POST | `/meu-plano` | Assinar ou trocar o plano: `{plano_id, telefone}`. O cadastro nasce da conta e fica ligado a ela (`usuario_id`). 409 se já sou sócio desse plano |
 
 ## config
 

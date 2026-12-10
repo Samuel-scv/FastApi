@@ -115,7 +115,7 @@ def devolver(db: Session, aluguel_id: int, dados: schemas.Devolucao) -> schemas.
     return serializar(aluguel)
 
 
-def _cliente_da_conta(db: Session, usuario: models.Usuario) -> models.Cliente:
+def cliente_da_conta(db: Session, usuario: models.Usuario) -> models.Cliente:
     """Cadastro de cliente ligado à conta de quem está logado; cria na primeira vez."""
     cliente = db.query(models.Cliente).filter(models.Cliente.usuario_id == usuario.id).first()
     if not cliente:
@@ -129,7 +129,7 @@ def registrar_meu(db: Session, usuario: models.Usuario, dados: schemas.MeuAlugue
     """Cliente logado aluga para si. Guarda telefone e endereço de entrega no cadastro dele."""
     if not dados.endereco.cep:
         raise HTTPException(422, "Informe o endereço completo para a entrega.")
-    cliente = _cliente_da_conta(db, usuario)
+    cliente = cliente_da_conta(db, usuario)
     cliente.telefone = dados.telefone
     aplicar(cliente, dados.endereco)
     db.flush()

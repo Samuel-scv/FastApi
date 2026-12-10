@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
-from ..core.auth import exigir_vendedor, usuario_atual
+from ..core.auth import exigir_cliente, exigir_vendedor, usuario_atual
 from ..core.database import get_db
 from ..services import perguntas as service
 
@@ -18,13 +18,13 @@ def perguntas_do_titulo(produto_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/produto/{produto_id}", response_model=schemas.Pergunta, status_code=201)
-def perguntar(produto_id: int, dados: schemas.PerguntaCriar, usuario: models.Usuario = Depends(usuario_atual), db: Session = Depends(get_db)):
+def perguntar(produto_id: int, dados: schemas.PerguntaCriar, usuario: models.Usuario = Depends(exigir_cliente), db: Session = Depends(get_db)):
   """Cliente logado pergunta sobre um filme ou série. Fica pendente até um vendedor responder."""
   return service.criar(db, produto_id, dados, usuario)
 
 
 @router.get("/minhas", response_model=list[schemas.Pergunta])
-def minhas_perguntas(usuario: models.Usuario = Depends(usuario_atual), db: Session = Depends(get_db)):
+def minhas_perguntas(usuario: models.Usuario = Depends(exigir_cliente), db: Session = Depends(get_db)):
   return service.listar_minhas(db, usuario)
 
 

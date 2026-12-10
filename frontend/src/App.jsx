@@ -15,7 +15,7 @@ import Usuarios from './pages/admin/Usuarios'
 import Faixa from './pages/admin/Faixa'
 import { api, eu, getBase, listarTudo, setBase } from './lib/api'
 import { lerLocal } from './lib/local'
-import { PAGINAS_PUBLICAS, ehEquipe, paginaDaUrl } from './lib/paginas'
+import { PAGINAS_CLIENTE, PAGINAS_PUBLICAS, ehEquipe, paginaDaUrl, soVendedor } from './lib/paginas'
 import { limparSessao, temSessao } from './lib/sessao'
 
 export default function App() {
@@ -33,7 +33,9 @@ export default function App() {
      Quem tentou alugar cai direto no cadastro. */
   const semLogin = !usuario && !PAGINAS_PUBLICAS.includes(pag)
   const querAlugar = semLogin && pag === 'alugar'
-  const pagina = semLogin ? (sessaoPronta ? 'entrar' : null) : pag
+  /* vendedor comum nao tem a area do cliente (alugar, clube, catalogo...): vai para o estoque. Admin entra em tudo. */
+  const vendedorBarrado = !semLogin && soVendedor(usuario) && PAGINAS_CLIENTE.includes(pag)
+  const pagina = semLogin ? (sessaoPronta ? 'entrar' : null) : vendedorBarrado ? 'estoque' : pag
   const voltarPara = pag === 'entrar' ? 'inicio' : pag
 
   /* catalogo e planos sao publicos; clientes e alugueis exigem vendedor */
@@ -85,6 +87,9 @@ export default function App() {
           <div className="mb-3 border-[3px] border-double border-[#990000] bg-[#ffffcc] p-2 font-sans text-xs font-bold text-[#990000]">
             {erro}<br /><br /><button className="bt" onClick={() => carregar()}>TENTAR DE NOVO</button> <button className="bt" onClick={configApi}>MUDAR ENDERECO DA API</button>
           </div>
+        )}
+        {vendedorBarrado && (
+          <p className="mb-2 border-2 border-[#cc0000] bg-[#ffffcc] p-2 text-sm font-bold text-[#990000]">Vendedores nao tem acesso a area do cliente. Aqui e o seu balcao.</p>
         )}
         {pagina === 'inicio' && <Home dados={dados} ir={ir} alugarFita={alugarFita} />}
         {pagina === 'catalogo' && <Catalogo dados={dados} alugarFita={alugarFita} />}

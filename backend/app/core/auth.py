@@ -30,3 +30,11 @@ def exigir_vendedor(usuario: models.Usuario = Depends(usuario_atual)) -> models.
   if not (usuario.vendedor or usuario.admin):
     raise HTTPException(403, "Apenas vendedores podem fazer isso.")
   return usuario
+
+
+def exigir_cliente(usuario: models.Usuario = Depends(usuario_atual)) -> models.Usuario:
+  """Área do cliente (alugar, clube, favoritos, perguntas e avaliações). Vendedor comum não entra; cliente e admin sim."""
+  if usuario.vendedor and not usuario.admin:
+    raise HTTPException(403, "Vendedores não têm acesso à área do cliente.")
+  return usuario
+
